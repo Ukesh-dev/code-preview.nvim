@@ -271,7 +271,25 @@ local function codex(raw)
   return { tool_name = nil, cwd = cwd, tool_input = {} }
 end
 
+local function antigravity(raw)
+  local call = raw.toolCall or {}
+  local args = call.args or {}
+  local cwd = raw.cwd or ""
+  local input = { cwd = cwd, tool_input = {} }
+  if type(args.Path) ~= "string" or args.Path == "" then return input end
+  local path = resolve_path(args.Path, cwd)
+  if call.name == "edit_file" and type(args.Target) == "string" and type(args.Replacement) == "string" then
+    input.tool_name = "Edit"
+    input.tool_input = { file_path = path, old_string = args.Target, new_string = args.Replacement }
+  elseif call.name == "write_file" and type(args.Content) == "string" then
+    input.tool_name = "Write"
+    input.tool_input = { file_path = path, content = args.Content, append = args.Append == true }
+  end
+  return input
+end
+
 M.normalisers = {
+  antigravity = antigravity,
   claudecode = claudecode,
   opencode   = opencode,
   copilot    = copilot,

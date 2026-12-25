@@ -4,6 +4,7 @@ local M = {}
 M.config = {}
 
 local default_config = {
+  socket = { match_project_only = false },
   debug = false,  -- enable debug logging to stdpath("log")/code-preview.log
   diff = {
     layout = "tab",        -- "tab", "vsplit", or "inline"
@@ -115,6 +116,14 @@ function M.setup(user_config)
   vim.api.nvim_create_user_command("CodePreviewUninstallCopilotCliHooks", function()
     require("code-preview.backends.copilot").uninstall()
   end, { desc = "Uninstall code-preview hooks for GitHub Copilot CLI" })
+
+  vim.api.nvim_create_user_command("CodePreviewInstallAntigravityHooks", function()
+    require("code-preview.backends.antigravity").install()
+  end, { desc = "Install Antigravity hooks for this project" })
+
+  vim.api.nvim_create_user_command("CodePreviewUninstallAntigravityHooks", function()
+    require("code-preview.backends.antigravity").uninstall()
+  end, { desc = "Remove Antigravity hooks for this project" })
 
   vim.api.nvim_create_user_command("CodePreviewInstallCodexCliHooks", function()
     require("code-preview.backends.codex").install()
@@ -240,6 +249,7 @@ function M.status()
   table.insert(lines, "Backends:")
 
   local BACKENDS = {
+    { name = "antigravity", label = "Antigravity", install_cmd = ":CodePreviewInstallAntigravityHooks" },
     { name = "claudecode", label = "Claude Code", install_cmd = ":CodePreviewInstallClaudeCodeHooks" },
     { name = "opencode",   label = "OpenCode   ", install_cmd = ":CodePreviewInstallOpenCodeHooks"   },
     { name = "copilot",    label = "Copilot CLI", install_cmd = ":CodePreviewInstallCopilotCliHooks" },

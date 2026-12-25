@@ -57,6 +57,9 @@ if [[ -z "${NVIM_SOCKET:-}" ]]; then
   exit 0
 fi
 
+PROBE="$(jq -nc --arg cwd "$CWD" '[$cwd]')" || exit 0
+[[ "$(nvim_call code-preview.rpc accepts_cwd "$PROBE")" == yes ]] || exit 0
+
 # Splice the raw payload verbatim into the RPC args array [payload, backend] —
 # never re-serialise it. Malformed payload (jq fails) → abstain.
 ARGS="$(jq -nc --argjson r "$INPUT" --arg b "$BACKEND" '[$r, $b]' 2>/dev/null || true)"

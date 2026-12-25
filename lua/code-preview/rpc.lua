@@ -14,6 +14,26 @@
 
 local M = {}
 
+-- Probe with only the agent's directory before sending any edit content.
+function M.accepts_cwd(cwd)
+  local cfg = require("code-preview").config.socket
+  if not (cfg and cfg.match_project_only) then return "yes" end
+  if type(cwd) ~= "string" or cwd == "" then return "no" end
+  local function canonical(path)
+    path = vim.fs.normalize(vim.uv.fs_realpath(path) or path)
+    if vim.fn.has("win32") == 1 then path = path:lower() end
+    return path
+  end
+  local root = canonical(vim.fn.getcwd())
+  local project = canonical(cwd)
+  if root == project then return "yes" end
+  if not vim.startswith(project, root .. "/") then return "no" end
+  -- Do not cross into another repository nested under the editor's cwd.
+  local git = vim.fs.root(project, ".git")
+  if git and canonical(git) ~= canonical(vim.fs.root(root, ".git") or root) then return "no" end
+  return "yes"
+end
+
 --- @param mod string  module name, e.g. "code-preview.diff"
 --- @param fn string  function name on that module, e.g. "show_diff"
 --- @param args_file string  path to a JSON file containing an array of args

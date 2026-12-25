@@ -166,12 +166,32 @@ Every agent is first-class — same diff experience, same keymaps, same neo-tree
 | OpenCode | `:CodePreviewInstallOpenCodeHooks` | TS plugin in `.opencode/plugins/` |
 | GitHub Copilot CLI | `:CodePreviewInstallCopilotCliHooks` | shell hooks in `.github/hooks/code-preview.json` |
 | OpenAI Codex CLI | `:CodePreviewInstallCodexCliHooks` | shell hooks in `.codex/hooks.json` |
+| Antigravity | `:CodePreviewInstallAntigravityHooks` | project hooks in `.agents/hooks.json` |
 
 Each install command has a matching `:CodePreviewUninstall…` counterpart. More agents are planned.
 
 ---
 
 ## Configuration
+
+To skip previews from unrelated projects, enable the socket filter.
+
+```lua
+require("code-preview").setup({
+  socket = { match_project_only = true },
+})
+```
+
+The selected Neovim instance checks the agent's working directory before receiving
+the edit. It accepts its own directory and descendants within the same Git
+repository. Missing directories in hook payloads and unrelated projects are
+skipped. The default is `false`, which keeps the existing fallback behavior.
+
+For Antigravity, run `:CodePreviewInstallAntigravityHooks` in the project
+and reload the agent's hooks. The adapter previews `edit_file` and `write_file`
+(including appends) and requests confirmation with `force_ask` when a preview
+opens. The post hook closes it. Use `:CodePreviewCloseDiff` after a rejection
+if the agent skips the post hook.
 
 `setup()` works with zero config. The most common knob is the diff **layout**:
 

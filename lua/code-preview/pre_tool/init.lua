@@ -160,6 +160,7 @@ local function present_single_file(file_path, proposed_content, input, cfg, back
   end
 
   diff.show_diff(orig, prop, display_path(file_path, input.cwd), file_path, nil, backend)
+  return true
 end
 
 local function handle_edit(input, cfg, backend)
@@ -170,12 +171,18 @@ local function handle_edit(input, cfg, backend)
     input.tool_input.new_string or "",
     input.tool_input.replace_all == true
   )
-  present_single_file(fp, content, input, cfg, backend)
+  return present_single_file(fp, content, input, cfg, backend)
 end
 
 local function handle_write(input, cfg, backend)
   local fp = input.tool_input.file_path
-  present_single_file(fp, input.tool_input.content or "", input, cfg, backend)
+  local content = input.tool_input.content or ""
+  if backend == "antigravity" and input.tool_input.append and vim.uv.fs_stat(fp) then
+    local file = assert(io.open(fp, "rb"))
+    content = file:read("*a") .. content
+    file:close()
+  end
+  return present_single_file(fp, content, input, cfg, backend)
 end
 
 local function handle_multi_edit(input, cfg, backend)
@@ -280,9 +287,11 @@ function M.handle(raw, backend)
 
   local fn = dispatchers[tool_name]
   if fn then
-    local ok, err = pcall(fn, input, cfg, backend)
+    local ok, result = pcall(fn, input, cfg, backend)
     if not ok then
-      log.error("pre_tool: dispatch failed: " .. tostring(err))
+      log.error("pre_tool: dispatch failed: " .. tostring(result))
+    elseif backend == "antigravity" and result == true then
+      return vim.json.encode({ decision = "force_ask", reason = "Review the proposed edit in Neovim." })
     end
   end
 

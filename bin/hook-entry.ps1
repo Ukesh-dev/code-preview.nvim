@@ -46,6 +46,9 @@ try {
 
   $socket = Find-NvimSocket -ProjectCwd $cwd
   if ([string]::IsNullOrEmpty($socket)) { exit 0 }
+  $probe = ConvertTo-Json -InputObject @([string]$cwd) -Compress
+  $accepted = Invoke-NvimCall -Server $socket -Module 'code-preview.rpc' -Function 'accepts_cwd' -ArgsJson $probe
+  if ($accepted -ne 'yes') { exit 0 }
 
   # Verbatim splice of the raw payload into [payload, backend].
   $argsJson = "[$raw,""$Backend""]"
